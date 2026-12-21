@@ -9,6 +9,8 @@ uv sync           # create .venv and install dependencies
 uv run pytest     # run the tests
 uv run lottery odds --tickets 15 --jackpot 2000000
 uv run lottery odds --date 2025-01-01   # rules in force on another date
+uv run lottery wheel 3 7 12 18 23 29 34 41 47 55 --budget 30
+uv run lottery benchmark 3 7 12 18 23 29 34 41 47 55 --budget 30
 ```
 
 ## Layout
@@ -18,6 +20,9 @@ uv run lottery odds --date 2025-01-01   # rules in force on another date
 | `src/lottery/games/*.toml` | Game rules, one file per game, versioned by effective date |
 | `src/lottery/rules.py` | Loads and validates game rules, picks the version for a date |
 | `src/lottery/odds.py` | Exact odds (`Fraction`), multi-ticket probabilities, expected value |
+| `src/lottery/coverage.py` | Exhaustive guarantee checker and exact odds for a set of lines |
+| `src/lottery/wheels.py` | Full, greedy and optimised (OR-Tools CP-SAT) wheel generators |
+| `src/lottery/benchmark.py` | Compares strategies with random lines |
 | `src/lottery/cli.py` | `lottery` command-line tool |
 | `tests/` | Pytest suite |
 
@@ -29,11 +34,20 @@ To add a game, add a TOML file under `src/lottery/games/`. Supported bonus types
 | # | Scope | Status |
 |---|---|---|
 | 1 | Project setup, versioned game rules, odds and expected-value calculator | Done |
-| 2 | Full and reduced wheel generator, exhaustive guarantee checker, benchmark | |
+| 2 | Full and reduced wheel generator, exhaustive guarantee checker, benchmark | Done |
 | 3 | Number grouping, syndicate tools, Monte Carlo simulation | |
 | 4 | Lottery MCP server | |
 | 5 | RAG knowledge base with citations | |
 | 6 | Agent, guardrails, FastAPI, evaluations | |
+
+## Wheel design notes
+
+- "3 if 4" means: when 4 of your numbers are drawn, some line matches at least 3.
+- Only `coverage.py` may state a guarantee. It shares no code with the generators.
+- Generators stop once the target is covered, even if the budget allows more lines.
+- "Proven optimal" appears only when the solver finished its proof. With a time limit it
+  may return a good wheel without proof, and results can then vary between runs.
+- Selections are limited to 20 numbers. The optimiser refuses large problems; use greedy.
 
 ## Open items
 
@@ -41,5 +55,3 @@ To add a game, add a TOML file under `src/lottery/games/`. Supported bonus types
   The two-round format (from 7 June 2026) lower-tier prizes come from one secondary
   source. Check both versions against the National Lottery's official game procedures,
   then set `verified = true` and update `source`.
-- Probability of *any* prize for several specific lines in one draw depends on how the
-  lines overlap; it arrives with the wheel checker in iteration 2.
