@@ -1,0 +1,120 @@
+# UK Lotto game rules, versioned by effective date.
+#
+# Each [[versions]] entry is one rule set. The engine picks the version whose
+# [effective_from, effective_to] window contains the requested date.
+# `verified = false` marks figures taken from a secondary source that still
+# need checking against the operator's official game procedures.
+
+id = "uk-lotto"
+name = "UK Lotto"
+operator = "Allwyn (The National Lottery)"
+currency = "GBP"
+
+# ---------------------------------------------------------------------------
+# 59-ball format, one draw per line (10 Oct 2015 – 6 Jun 2026)
+# ---------------------------------------------------------------------------
+[[versions]]
+label = "59-ball single round"
+effective_from = 2015-10-10
+effective_to = 2026-06-06
+price_per_line = 2.00
+rounds_per_line = 1
+jackpot_shared_across_rounds = false
+source = "https://en.wikipedia.org/wiki/National_Lottery_(United_Kingdom)"
+verified = false
+
+[versions.main]
+pool = 59     # balls numbered 1..59
+drawn = 6     # balls drawn
+picks = 6     # numbers the player chooses
+
+[versions.bonus]
+mode = "same_pool"  # bonus ball drawn from the balls left after the main draw
+drawn = 1
+
+[[versions.tiers]]
+name = "Match 6 (jackpot)"
+main = 6
+prize = { kind = "jackpot" }
+
+[[versions.tiers]]
+name = "Match 5 + Bonus"
+main = 5
+bonus = 1
+prize = { kind = "fixed", amount = 1_000_000 }
+
+[[versions.tiers]]
+name = "Match 5"
+main = 5
+bonus = 0
+prize = { kind = "fixed", amount = 1_750 }
+
+[[versions.tiers]]
+name = "Match 4"
+main = 4
+prize = { kind = "fixed", amount = 140 }
+
+[[versions.tiers]]
+name = "Match 3"
+main = 3
+prize = { kind = "fixed", amount = 30 }
+
+[[versions.tiers]]
+name = "Match 2"
+main = 2
+prize = { kind = "free_ticket" }
+
+# ---------------------------------------------------------------------------
+# Two-round format: every line is entered into two rounds (from 7 Jun 2026).
+# Jackpot shared across both rounds; other prizes are fixed and paid per round.
+# Lower-tier amounts come from one secondary source: verify before relying on them.
+# ---------------------------------------------------------------------------
+[[versions]]
+label = "Two-round Lotto"
+effective_from = 2026-06-07
+price_per_line = 2.00
+rounds_per_line = 2
+jackpot_shared_across_rounds = true
+source = "https://www.fortunegames.com/new-lotto-changes-2026"
+verified = false
+
+[versions.main]
+pool = 59
+drawn = 6
+picks = 6
+
+[versions.bonus]
+mode = "same_pool"
+drawn = 1
+
+[[versions.tiers]]
+name = "Match 6 (jackpot)"
+main = 6
+prize = { kind = "jackpot" }
+
+[[versions.tiers]]
+name = "Match 5 + Bonus"
+main = 5
+bonus = 1
+prize = { kind = "fixed", amount = 1_000_000 }
+
+[[versions.tiers]]
+name = "Match 5"
+main = 5
+bonus = 0
+prize = { kind = "fixed", amount = 1_000 }
+
+[[versions.tiers]]
+name = "Match 4"
+main = 4
+prize = { kind = "fixed", amount = 50 }
+
+[[versions.tiers]]
+name = "Match 3"
+main = 3
+prize = { kind = "fixed", amount = 10 }
+
+[[versions.tiers]]
+name = "Match 2"
+main = 2
+prize = { kind = "fixed", amount = 1 }
