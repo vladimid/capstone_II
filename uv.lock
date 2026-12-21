@@ -51,6 +51,7 @@ name = "lottery"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "numpy" },
     { name = "ortools" },
 ]
 
@@ -60,7 +61,10 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "ortools", specifier = ">=9.15.6755" }]
+requires-dist = [
+    { name = "numpy", specifier = ">=2.5.5" },
+    { name = "ortools", specifier = ">=9.15.6755" },
+]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest", specifier = ">=9.2.0" }]
