@@ -7,13 +7,16 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "anthropic>=2.24.0",
     "chromadb>=1.5.9",
+    "fastapi>=0.168.4",
     "fonttools>=4.69.1",
     "mcp>=1.8.0,<2",
     "numpy>=2.5.5",
     "ortools>=9.15.6755",
     "pypdf>=7.4.2",
     "tokenizers<1",
+    "uvicorn>=0.58.0",
 ]
 
 [project.scripts]
@@ -26,5 +29,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "httpx>=0.29.0",
     "pytest>=9.2.0",
 ]

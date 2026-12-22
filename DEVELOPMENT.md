@@ -21,6 +21,11 @@ uv run lottery simulate --file wheel.txt --entries 100000
 # Knowledge base: build once, and again after changing any document
 uv run lottery kb build
 uv run lottery kb search "What is a 3 if 6 guarantee?"
+
+# AI assistant (these three call Claude, which costs money; see "AI assistant" below)
+uv run lottery chat "Number 17 hasn't appeared in 20 draws. Surely it's due?" --show-checks
+uv run lottery serve    # HTTP API, documented at http://127.0.0.1:8000/docs
+uv run lottery eval     # or: --only draft, --only question
 ```
 
 ## Layout
@@ -40,6 +45,11 @@ uv run lottery kb search "What is a 3 if 6 guarantee?"
 | `src/lottery/knowledge.py` | Knowledge base: indexing and cited search |
 | `knowledge/` | Documents, source list (`sources.toml`) and further reading (`external.toml`) |
 | `src/lottery/server.py` | MCP server: the engine's functions as tools for Claude |
+| `src/lottery/agent.py` | AI assistant: Claude calls the tools, drafts are checked, then shown or withheld |
+| `src/lottery/guard.py` | Checks a draft against the tool results, without AI |
+| `src/lottery/reviewer.py` | Second Claude call that challenges a draft |
+| `src/lottery/api.py` | FastAPI service |
+| `src/lottery/evals.py`, `evals/` | Evaluation runner and cases |
 | `src/lottery/cli.py` | `lottery` command-line tool |
 | `tests/` | Pytest suite |
 
@@ -55,7 +65,7 @@ To add a game, add a TOML file under `src/lottery/games/`. Supported bonus types
 | 3 | Number grouping, syndicate tools, Monte Carlo simulation | Done |
 | 4 | Lottery MCP server | Done |
 | 5 | RAG knowledge base with citations | Done |
-| 6 | Agent, guardrails, FastAPI, evaluations | |
+| 6 | Agent, guardrails, FastAPI, evaluations | Built; evaluations not yet run against Claude |
 
 ## Wheel design notes
 
@@ -97,12 +107,40 @@ this under `mcpServers` in `claude_desktop_config.json`, then quit and reopen th
 - **Search** combines embeddings with keyword matching, at most two passages per source.
 - **A good match is not an answer.** Similarity cannot tell whether a passage answers the
   question: "Explain Bayes theorem" scores higher than some questions that are covered.
-  Only clearly off-topic questions are flagged (`weak_match`). Iteration 6 should check that
-  answers are supported by the passages they cite.
+  Only clearly off-topic questions are flagged (`weak_match`). The reviewer checks that answers
+  are supported by the passages they cite.
 - **Gambling Commission pages** may not be copied without approval, so they are only linked.
 - `tokenizers` is pinned below version 1, which breaks ChromaDB 1.5.9.
 
+## AI assistant
+
+- **Credentials:** `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`.
+  Usage is billed to the Claude Console account.
+- **Model:** Claude Opus 5.6, which requires 30-day data retention. Set `LOTTERY_MODEL` (chat and
+  API) or `--model` to use another. If its safety filter declines a request, the API retries on
+  another Claude model (`fallbacks`).
+- **Flow:** Claude calls tools and writes a draft; the draft is checked; a failing draft goes back
+  for correction at most twice; after that the answer is withheld and only the calculated costs
+  are returned. If the review itself fails, the answer is also withheld.
+- **Checked by code (`guard.py`):** every percentage, "1 in N", price, large number and line must
+  come from a tool result, a passage or the player; cost and average loss must be stated for any
+  lines; cited passages must have been retrieved; a few forbidden phrases.
+- **Checked by the reviewer:** predictions, uncorrected mistakes, unsupported citations, pressure to
+  spend. It also lists each guarantee claimed, but `guard.proves` decides from the tool results.
+- **Limits:** the code matches figures, not their meaning, so a real figure used for the wrong thing
+  depends on the reviewer. Small plain counts such as "15 lines" are not checked by code.
+- **History only grows.** The Claude API rejects a conversation whose earlier messages were edited.
+  A withheld answer is dropped together with its question.
+- **API:** every route except `/health` needs `Authorization: Bearer <LOTTERY_API_TOKEN>`; without
+  that variable `lottery serve` creates a token for the run. It listens on this computer only.
+  Conversations are kept in memory (at most 100) and lost on restart. There are no user accounts or
+  rate limits, so add both before putting it on the internet.
+- **Evaluations:** `evals/drafts.toml` tests the checks with prepared good and bad answers;
+  `evals/questions.toml` tests the whole assistant. The part that needs no AI runs in pytest.
+
 ## Open items
+
+- Run `uv run lottery eval` and tune the prompts from the results.
 
 - **Current UK Lotto rules are verified** against the official Game Procedures, Edition 22.
   Check for a newer edition from time to time. The 2015-2026 prize amounts are still unverified.
