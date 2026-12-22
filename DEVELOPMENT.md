@@ -65,7 +65,7 @@ To add a game, add a TOML file under `src/lottery/games/`. Supported bonus types
 | 3 | Number grouping, syndicate tools, Monte Carlo simulation | Done |
 | 4 | Lottery MCP server | Done |
 | 5 | RAG knowledge base with citations | Done |
-| 6 | Agent, guardrails, FastAPI, evaluations | Built; evaluations not yet run against Claude |
+| 6 | Agent, guardrails, FastAPI, evaluations | Done |
 
 ## Wheel design notes
 
@@ -137,10 +137,11 @@ this under `mcpServers` in `claude_desktop_config.json`, then quit and reopen th
   rate limits, so add both before putting it on the internet.
 - **Evaluations:** `evals/drafts.toml` tests the checks with prepared good and bad answers;
   `evals/questions.toml` tests the whole assistant. The part that needs no AI runs in pytest.
+  Answers vary between runs, so repeat the evaluation after changing a prompt.
 
 ## Open items
 
-- Run `uv run lottery eval` and tune the prompts from the results.
+- The evaluation cases were written by the author of the prompts. Add real questions from other people.
 
 - **Current UK Lotto rules are verified** against the official Game Procedures, Edition 22.
   Check for a newer edition from time to time. The 2015-2026 prize amounts are still unverified.

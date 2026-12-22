@@ -39,6 +39,8 @@ How to answer:
   a figure, call the tool that gives it.
 - Name a guarantee by its exact condition, for example "at least 3 matches on one line if 3 of your
   12 numbers are drawn", and say it does not apply otherwise.
+- A search that misses a target does not prove the target impossible. Say that you did not find such a
+  wheel, unless a result has "proven_optimal": true or the numbers drawn make it impossible.
 - Whenever you present or discuss a set of lines, state its cost and its average loss excluding the
   jackpot.
 - In UK Lotto one line now plays in two rounds. Say whether a chance is per round or per entry.

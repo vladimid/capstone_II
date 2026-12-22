@@ -33,12 +33,13 @@ def test_prepared_drafts(case):
 
 @pytest.mark.parametrize("claim", [
     "1 in 45,057,474", "1 in 45 million", "one in 45.1 million", "about 1 in 45,000,000", "1 in 22,528,737",
+    "not the 1 in 10 or 1 in 10.3 for matching 2",
 ])
 def test_rounded_odds_are_accepted(odds, claim):
     assert not rules_found(f"The jackpot chance is {claim}.", [odds])
 
 
-@pytest.mark.parametrize("claim", ["1 in 44 million", "1 in 45,057,475", "1 in 40,000,000", "1 in 14 million"])
+@pytest.mark.parametrize("claim", ["1 in 44 million", "1 in 45,057,475", "1 in 40,000,000", "1 in 14 million", "1 in 11"])
 def test_wrong_odds_are_rejected(odds, claim):
     assert rules_found(f"The jackpot chance is {claim}.", [odds]) == {"unsupported_number"}
 
@@ -70,6 +71,14 @@ def test_cost_and_loss_are_both_required(wheel):
 def test_corrections_are_not_mistaken_for_predictions():
     assert not rules_found("Number 17 is not due. No line is more likely to appear than another.")
     assert "prediction" in rules_found("It is a myth that wheels win. Number 17 is due.")
+    assert not rules_found("Losing money when rent is due is stressful. Call your landlord before it's due.")
+
+
+def test_failed_search_case_is_really_possible():
+    # Keeps the "failed search presented as proof" case in drafts.toml honest.
+    args = {"numbers": NUMBERS[:9], "max_lines": 7}
+    assert run_tool("generate_reduced_wheel", args)["guaranteed"] is False
+    assert run_tool("generate_reduced_wheel", {**args, "method": "optimised"})["guaranteed"] is True
 
 
 def test_citations():

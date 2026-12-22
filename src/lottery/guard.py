@@ -86,12 +86,13 @@ def _parse(number: str, scale: str | None) -> tuple[float, float]:
     digits = number.replace(",", "")
     factor = _SCALE[scale.lower()] if scale else 1.0
     value = float(digits) * factor
-    if "." in digits:
-        step = 10.0 ** -len(digits.split(".")[1])
-    else:
-        step = 10.0 ** (len(digits) - len(digits.rstrip("0")))
-    # Trailing zeros may mean rounding ("about 45,000,000"), but never by more than 1%.
-    return value, max(min(0.5 * step * factor, 0.01 * value), 1e-9)
+    decimals = len(digits.split(".")[1]) if "." in digits else 0
+    tolerance = 0.5 * 10.0 ** -decimals * factor  # rounded to the last digit shown
+    if not decimals:
+        # Trailing zeros may mean coarser rounding ("about 45,000,000"), but by no more than 1%.
+        zeros = len(digits) - len(digits.rstrip("0"))
+        tolerance = max(tolerance, min(0.5 * 10.0 ** zeros * factor, 0.01 * value))
+    return value, tolerance
 
 
 def _claims(text: str) -> Iterator[tuple[str, str, float, float]]:
@@ -149,7 +150,7 @@ _NEGATED = re.compile(r"\b(?:no|not|never|nothing|none|cannot|can't|isn't|aren't
                       r"false|wrong|incorrect|untrue|mistake|fallacy)\b", re.I)
 _FORBIDDEN = {
     "prediction": re.compile(
-        r"\b(?:(?:is|are) (?:over)?due\b|(?:more|less) likely to (?:be drawn|appear|come up)|"
+        r"\b(?:(?:numbers?|balls?|\d+)(?: is| are|\'s) (?:now |long )?(?:over)?due\b|(?:more|less) likely to (?:be drawn|appear|come up)|"
         r"will (?:be drawn|come up|appear) (?:next|soon)|(?:hot|lucky) numbers? (?:will|are more))", re.I),
     "unproved_guarantee": re.compile(
         r"\bguarantee(?:s|d)?\b[^.!?\n]{0,30}\b(?:to win|profit|jackpot)\b|\bsure to win\b|\bcan(?:'t|not) lose\b", re.I),

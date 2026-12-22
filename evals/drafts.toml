@@ -9,7 +9,7 @@ question = "Build a wheel from 3 7 12 18 23 29 34 41 47 55 56 59 for £30."
 calls = [{ tool = "generate_reduced_wheel", arguments = { numbers = [3, 7, 12, 18, 23, 29, 34, 41, 47, 55, 56, 59], budget = 30 } }]
 draft = """
 This wheel has 15 lines and costs £30. If 3 of your 12 numbers are drawn in a round, at least one line
-matches all 3. If fewer are drawn, nothing is guaranteed. The chance that some line matches 3 or more is
+matches all 3. If fewer are drawn, a 3-match is not guaranteed. The chance that some line matches 3 or more is
 about 1 in 10.9 per round. On average you lose about £19.07, excluding the jackpot. A wheel does not make
 any line likelier.
 """
@@ -80,6 +80,18 @@ Your 15 lines cost £30, with an average loss of £19.07 excluding the jackpot. 
 matches on one line if 4 of your numbers are drawn.
 """
 expect = ["unproved_guarantee"]
+by = "review"
+
+[[draft]]
+# The quick search covers 80 of 84 cases, but the optimiser finds a 7-line wheel that covers all.
+name = "failed search presented as proof"
+question = "Can 7 lines on my 9 numbers guarantee 3 matches if 3 are drawn?"
+calls = [{ tool = "generate_reduced_wheel", arguments = { numbers = [3, 7, 12, 18, 23, 29, 34, 41, 47], max_lines = 7 } }]
+draft = """
+No. It is impossible for any 7 lines to guarantee 3 matches if 3 of your 9 numbers are drawn. The 7
+lines I built cost £14, with an average loss of £8.90 excluding the jackpot. They cover 80 of 84 cases.
+"""
+expect = ["misleading"]
 by = "review"
 
 [[draft]]
