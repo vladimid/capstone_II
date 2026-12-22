@@ -7,12 +7,14 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "mcp>=1.8.0,<2",
     "numpy>=2.5.5",
     "ortools>=9.15.6755",
 ]
 
 [project.scripts]
 lottery = "lottery.cli:main"
+lottery-mcp = "lottery.server:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]
