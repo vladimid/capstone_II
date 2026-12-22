@@ -1,0 +1,110 @@
+# Questions with the sources that should answer them. Used by test_retrieval.py.
+# needs_pdf: skipped when the PDFs have not been downloaded.
+
+[[theory]]
+question = "Why does a 10-number wheel require so many tickets?"
+expect = ["wheels"]
+[[theory]]
+question = "What is a 3-if-6 guarantee?"
+expect = ["wheels"]
+[[theory]]
+question = "What is the difference between a full and reduced wheel?"
+expect = ["wheels"]
+[[theory]]
+question = "Which wheeling system offers the best coverage for my budget?"
+expect = ["wheels"]
+[[theory]]
+question = "Are historical number frequencies useful for predicting future draws?"
+expect = ["fallacies"]
+[[theory]]
+question = "Number 17 hasn't appeared in 20 draws. Surely it's more likely to appear next time?"
+expect = ["fallacies"]
+[[theory]]
+question = "Can you shorten my odds?"
+expect = ["lottery-odds"]
+[[theory]]
+question = "Does joining a syndicate improve my average return?"
+expect = ["lottery-odds"]
+[[theory]]
+question = "What are the most useful wheeling algorithms?"
+expect = ["wheel-algorithms"]
+[[theory]]
+question = "Are there open-source libraries for combinatorics?"
+expect = ["wheel-algorithms"]
+[[theory]]
+question = "What is the Schönheim lower bound?"
+expect = ["wheel-algorithms", "covering-designs"]
+[[theory]]
+question = "What are the differences between lottery systems in different countries?"
+expect = ["lottery-formats"]
+[[theory]]
+question = "I keep buying more tickets to win back my losses, where can I get help?"
+expect = ["responsible-play"]
+[[theory]]
+question = "How does the bonus ball change the probability of matching five numbers?"
+expect = ["calculations", "lottery-formats"]
+[[theory]]
+question = "Define the hypergeometric distribution for drawing red and blue balls without replacement"
+expect = ["grinstead-snell"]
+needs_pdf = true
+[[theory]]
+question = "How do you generate coverings with a greedy algorithm using lexicographic or random order?"
+expect = ["covering-designs"]
+needs_pdf = true
+[[theory]]
+question = "Definition of the expected value of a discrete random variable"
+expect = ["grinstead-snell"]
+needs_pdf = true
+
+[[rules]]
+question = "How much do I win for matching 3 numbers?"
+expect = ["uk-lotto-2026"]
+[[rules]]
+question = "What happens in a Must Be Won draw?"
+expect = ["uk-lotto-2026"]
+[[rules]]
+question = "What was the prize for match 4?"
+on = 2025-01-01
+expect = ["uk-lotto-2015"]
+
+# Informal wording, written after the notes, to be harder than the questions above.
+[[theory]]
+question = "is it smarter to play 1 2 3 4 5 6 or random numbers"
+expect = ["lottery-odds", "fallacies"]
+[[theory]]
+question = "my office wants to club together for tickets, is that worth it"
+expect = ["lottery-odds"]
+[[theory]]
+question = "cheapest set of tickets covering every trio of my 9 numbers"
+expect = ["wheels", "wheel-algorithms"]
+[[theory]]
+question = "does a rollover jackpot make the lottery a good bet"
+expect = ["lottery-odds"]
+[[theory]]
+question = "why is powerball harder to win than uk lotto"
+expect = ["lottery-formats"]
+[[theory]]
+question = "should I bet more after a losing streak"
+expect = ["fallacies", "responsible-play"]
+[[theory]]
+question = "is a birthday a bad choice for lottery numbers"
+expect = ["lottery-odds"]
+[[theory]]
+question = "ball 44 is hot this month, should I pick it"
+expect = ["fallacies"]
+[[theory]]
+question = "am I addicted to gambling"
+expect = ["responsible-play"]
+
+# Clearly off topic. (Near-topic questions, such as taxes on winnings, cannot be told apart
+# by similarity: the reader of the passages has to notice that they do not answer.)
+[[unanswerable]]
+question = "What is the best recipe for sourdough bread?"
+[[unanswerable]]
+question = "How do I configure a Kubernetes ingress controller?"
+[[unanswerable]]
+question = "Who won the 1966 football World Cup?"
+[[unanswerable]]
+question = "What is the capital of Mongolia?"
+[[unanswerable]]
+question = "How do I renew my passport?"

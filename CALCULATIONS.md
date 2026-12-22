@@ -107,9 +107,9 @@ That is approximately **1 in 2,180.**
 |5|	318	|1 in 141,690
 |4|	20,670	|1 in 2,180
 |3|	468,520	|1 in 96.17
-|2|	4,390,875	|1 in 10.26
-|1|	17,216,430	|1 in 2.62
-|0|	22,960,660	|1 in 1.96
+|2|	4,392,375	|1 in 10.26
+|1|	17,218,110	|1 in 2.62
+|0|	22,957,480	|1 in 1.96
 These categories count main-number matches only. The five-match category includes both bonus-ball outcomes.
 
 ## 4. How bonus balls change the probability

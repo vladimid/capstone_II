@@ -1,0 +1,108 @@
+# Documents in the knowledge base. Rebuild after any change: uv run lottery kb build
+#
+# scope = "theory" (general knowledge) or "rules" (game rules, with effective dates).
+# The two are stored in separate collections.
+# PDF page ranges count pages in the file; printed page = file page - page_offset.
+
+[[sources]]
+id = "wheels"
+title = "Lottery wheels explained"
+author = "Project notes"
+scope = "theory"
+file = "notes/wheels.md"
+
+[[sources]]
+id = "wheel-algorithms"
+title = "Algorithms for building reduced wheels"
+author = "Project notes"
+scope = "theory"
+file = "notes/wheel-algorithms.md"
+
+[[sources]]
+id = "lottery-odds"
+title = "Understanding lottery odds"
+author = "Project notes"
+scope = "theory"
+file = "notes/lottery-odds.md"
+
+[[sources]]
+id = "fallacies"
+title = "Common mistakes about lottery numbers"
+author = "Project notes"
+scope = "theory"
+file = "notes/fallacies.md"
+
+[[sources]]
+id = "responsible-play"
+title = "Playing responsibly"
+author = "Project notes"
+scope = "theory"
+file = "notes/responsible-play.md"
+
+[[sources]]
+id = "lottery-formats"
+title = "How lottery formats differ"
+author = "Project notes"
+scope = "theory"
+file = "notes/lottery-formats.md"
+
+[[sources]]
+id = "calculations"
+title = "How to calculate lottery probabilities"
+author = "Project notes (CALCULATIONS.md)"
+scope = "theory"
+file = "../CALCULATIONS.md"
+stop_at = "Favicon type"   # copied chat interface text follows
+
+[[sources]]
+id = "grinstead-snell"
+title = "Introduction to Probability"
+author = "Charles M. Grinstead and J. Laurie Snell"
+scope = "theory"
+file = "pdfs/grinstead-snell-probability.pdf"
+url = "https://chance.dartmouth.edu/teaching_aids/books_articles/probability_book/book.html"
+download = "https://chance.dartmouth.edu/teaching_aids/books_articles/probability_book/amsbook.mac.pdf"
+licence = "GNU Free Documentation License"
+retrieved = 2026-12-22
+page_offset = 10
+sections = [
+  { title = "3.2 Combinations", first = 102, last = 122 },
+  { title = "5.1 Important Distributions", first = 193, last = 206 },
+  { title = "6.1 Expected Value", first = 235, last = 250 },
+  { title = "8.1 Law of Large Numbers", first = 315, last = 321 },
+]
+
+[[sources]]
+id = "covering-designs"
+title = "New constructions for covering designs"
+author = "Daniel M. Gordon, Greg Kuperberg and Oren Patashnik"
+scope = "theory"
+file = "pdfs/covering-designs.pdf"
+url = "https://arxiv.org/abs/math/9502238"
+download = "https://arxiv.org/pdf/math/9502238"
+licence = "arXiv non-exclusive distribution licence: do not redistribute"
+retrieved = 2026-12-22
+sections = [{ title = "Full paper", first = 1, last = 8 }]
+
+[[sources]]
+id = "uk-lotto-2026"
+title = "UK Lotto rules from 7 June 2026"
+author = "Project summary of the official Game Procedures, Edition 22"
+scope = "rules"
+game = "uk-lotto"
+file = "rules/uk-lotto-2026-06-07.md"
+url = "https://www.national-lottery.co.uk/games/lotto/game-procedures"
+retrieved = 2026-12-22
+effective_from = 2026-06-07
+
+[[sources]]
+id = "uk-lotto-2015"
+title = "UK Lotto rules, October 2015 to June 2026"
+author = "Project summary, not checked against official procedures"
+scope = "rules"
+game = "uk-lotto"
+file = "rules/uk-lotto-2015-10-10.md"
+url = "https://en.wikipedia.org/wiki/National_Lottery_(United_Kingdom)"
+retrieved = 2026-12-22
+effective_from = 2015-10-10
+effective_to = 2026-06-06
