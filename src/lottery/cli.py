@@ -219,6 +219,78 @@ def cmd_kb(args: argparse.Namespace) -> None:
         print("! Documents changed since the index was built. Run: uv run lottery kb build")
 
 
+def cmd_chat(args: argparse.Namespace) -> None:
+    import anthropic  # imported here to keep the other commands quick
+
+    from lottery.agent import AgentError, Conversation
+
+    conversation = Conversation(model=args.model)
+    questions = iter([" ".join(args.question)]) if args.question else iter(_prompt, None)
+    for question in questions:
+        if not question.strip():
+            continue
+        try:
+            reply = conversation.ask(question, on_event=lambda text: print(f"  ... {text}", flush=True))
+        except (AgentError, ValueError) as e:
+            print(f"! {e}")
+            continue
+        except anthropic.AnthropicError as e:
+            raise ValueError(f"Claude API: {e}") from None
+        print(f"\n{reply.answer}\n")
+        for s in reply.sources:
+            print(f"[{s.id}] {s.citation}" + (f" {s.url}" if s.url else ""))
+        if reply.status == "withheld":
+            for c in reply.costs:
+                print(f"Calculated: {c['lines']} lines cost {c['currency']} {c['cost']:.2f}, average loss "
+                      f"{c['currency']} {c['average_loss_excluding_jackpot']:.2f} excluding the jackpot")
+        if args.show_checks:
+            print(f"Status: {reply.status}. Tools: {', '.join(reply.tools) or 'none'}. "
+                  f"Tokens: {reply.input_tokens:,} in, {reply.output_tokens:,} out.")
+            for i in reply.issues:
+                print(f"  Caught {i.rule}: {i.quote!r} {i.reason}")
+
+
+def _prompt() -> str | None:
+    try:
+        return input("You (Ctrl-D to leave): ")
+    except EOFError:
+        print()
+        return None
+
+
+def cmd_serve(args: argparse.Namespace) -> None:
+    import os
+    import secrets
+
+    import uvicorn
+
+    if not os.environ.get("LOTTERY_API_TOKEN"):
+        os.environ["LOTTERY_API_TOKEN"] = secrets.token_urlsafe(24)
+        print(f"LOTTERY_API_TOKEN was not set. Token for this run: {os.environ['LOTTERY_API_TOKEN']}")
+    print(f"API documentation: http://127.0.0.1:{args.port}/docs", flush=True)
+    uvicorn.run("lottery.api:app", host="127.0.0.1", port=args.port)
+
+
+def cmd_eval(args: argparse.Namespace) -> None:
+    import anthropic
+
+    from lottery.evals import run_all
+
+    def show(kind: str, r) -> None:
+        print(f"{'PASS' if r.passed else 'FAIL'}  {kind:<9}{r.name}: {r.detail}", flush=True)
+
+    kinds = [args.only] if args.only else ["draft", "question"]
+    try:
+        results = run_all(kinds, args.model, on_result=show)
+    except anthropic.AnthropicError as e:
+        raise ValueError(f"Claude API: {e}") from None
+    passed = sum(r.passed for r in results)
+    print(f"\n{passed}/{len(results)} passed. Tokens: {sum(r.tokens[0] for r in results):,} in, "
+          f"{sum(r.tokens[1] for r in results):,} out.")
+    if passed < len(results):
+        raise SystemExit(1)
+
+
 def _print_loss(r, lines: int) -> None:
     loss = lines * expected_value(r).expected_loss
     print()
@@ -292,6 +364,21 @@ def main(argv: list[str] | None = None) -> None:
     kb.add_argument("--scope", choices=knowledge.SCOPES, default="theory")
     kb.add_argument("--date", type=date.fromisoformat, default=None, help="Rules in force on this date")
     kb.set_defaults(func=cmd_kb)
+
+    chat = sub.add_parser("chat", help="Ask the AI assistant (uses the Claude API, which costs money)")
+    chat.add_argument("question", nargs="*", help="One question; leave out for a conversation")
+    chat.add_argument("--model", help="Claude model id (default: LOTTERY_MODEL, or Claude Opus 5.6)")
+    chat.add_argument("--show-checks", action="store_true", help="Show the tools used and any problems caught")
+    chat.set_defaults(func=cmd_chat)
+
+    serve = sub.add_parser("serve", help="Run the HTTP API on this computer")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.set_defaults(func=cmd_serve)
+
+    ev = sub.add_parser("eval", help="Evaluate the assistant and its checks (uses the Claude API)")
+    ev.add_argument("--only", choices=["draft", "question"])
+    ev.add_argument("--model", default="claude-opus-5-6")
+    ev.set_defaults(func=cmd_eval)
 
     args = parser.parse_args(argv)
     try:
