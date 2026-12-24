@@ -11,6 +11,12 @@ uv run lottery odds --tickets 15 --jackpot 2000000
 uv run lottery odds --date 2025-01-01   # rules in force on another date
 uv run lottery wheel 3 7 12 18 23 29 34 41 47 55 --budget 30
 uv run lottery benchmark 3 7 12 18 23 29 34 41 47 55 --budget 30
+
+# Save a wheel, then use it with the other commands
+uv run lottery wheel 3 7 12 18 23 29 34 41 47 55 --budget 30 --save wheel.txt
+uv run lottery groups --file wheel.txt
+uv run lottery syndicate --file wheel.txt --member Ana:2 --member Ben --prize 1000
+uv run lottery simulate --file wheel.txt --entries 100000
 ```
 
 ## Layout
@@ -23,6 +29,9 @@ uv run lottery benchmark 3 7 12 18 23 29 34 41 47 55 --budget 30
 | `src/lottery/coverage.py` | Exhaustive guarantee checker and exact odds for a set of lines |
 | `src/lottery/wheels.py` | Full, greedy and optimised (OR-Tools CP-SAT) wheel generators |
 | `src/lottery/benchmark.py` | Compares strategies with random lines |
+| `src/lottery/groups.py` | Odd/even, low/high, runs, overlap, past frequency (descriptive only) |
+| `src/lottery/syndicate.py` | Shares lines, costs and prizes to the penny; compares with playing alone |
+| `src/lottery/simulate.py` | Random-draw simulation, compared with the exact odds |
 | `src/lottery/cli.py` | `lottery` command-line tool |
 | `tests/` | Pytest suite |
 
@@ -35,7 +44,7 @@ To add a game, add a TOML file under `src/lottery/games/`. Supported bonus types
 |---|---|---|
 | 1 | Project setup, versioned game rules, odds and expected-value calculator | Done |
 | 2 | Full and reduced wheel generator, exhaustive guarantee checker, benchmark | Done |
-| 3 | Number grouping, syndicate tools, Monte Carlo simulation | |
+| 3 | Number grouping, syndicate tools, Monte Carlo simulation | Done |
 | 4 | Lottery MCP server | |
 | 5 | RAG knowledge base with citations | |
 | 6 | Agent, guardrails, FastAPI, evaluations | |
@@ -55,3 +64,6 @@ To add a game, add a TOML file under `src/lottery/games/`. Supported bonus types
   The two-round format (from 7 June 2026) lower-tier prizes come from one secondary
   source. Check both versions against the National Lottery's official game procedures,
   then set `verified = true` and update `source`.
+- `frequency_report` works on draws you pass in. There is no historical draw data yet;
+  it arrives with `get_historical_draws` in iteration 4.
+- The simulation covers same-pool bonus games only, not EuroMillions-style games.

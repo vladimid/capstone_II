@@ -4,11 +4,15 @@ from __future__ import annotations
 
 import argparse
 from datetime import date
+from pathlib import Path
 
 from lottery.benchmark import run_benchmark
 from lottery.coverage import guarantee_table, probability_from_table
+from lottery.groups import NOT_PREDICTIVE, overlap, profile
 from lottery.odds import at_least_one, compare_same_draw_vs_separate_draws, expected_value, odds_report
 from lottery.rules import available_games, load_game
+from lottery.simulate import simulate
+from lottery.syndicate import compare_with_solo, plan_syndicate, split_amount, to_minor
 from lottery.wheels import build_wheel
 
 
@@ -90,6 +94,10 @@ def cmd_wheel(args: argparse.Namespace) -> None:
         p = probability_from_table(r, len(w.selection), table, t)
         print(f"  {t}+: {_one_in(p)} per round, {_one_in(at_least_one(p, r.rounds_per_line))} per draw entry")
     _print_loss(r, len(w.lines))
+    if args.save:
+        with open(args.save, "x", encoding="utf-8") as f:  # never overwrites
+            f.writelines(" ".join(map(str, line)) + "\n" for line in w.lines)
+        print(f"Lines saved to {args.save}")
 
 
 def cmd_benchmark(args: argparse.Namespace) -> None:
@@ -112,6 +120,82 @@ def cmd_benchmark(args: argparse.Namespace) -> None:
         print(f"! Prices and prizes not yet verified against official sources: {r.source}")
 
 
+def _read_lines(args: argparse.Namespace) -> list[list[int]]:
+    rows = list(args.line or [])
+    if args.file:
+        rows += Path(args.file).read_text(encoding="utf-8").splitlines()
+    lines = [[int(n) for n in row.replace(",", " ").split()] for row in rows if row.strip()]
+    if not lines:
+        raise ValueError("Give lines with --line or --file")
+    return lines
+
+
+def cmd_groups(args: argparse.Namespace) -> None:
+    r = load_game(args.game).rules_on(args.date)
+    lines = _read_lines(args)
+    print(f"{'Line':<22}{'Odd/even':>10}{'Low/high':>10}{'Sum':>6}  Consecutive")
+    for line in lines:
+        p = profile(r, line)
+        runs = ", ".join("-".join(map(str, run)) for run in p.consecutive_runs) or "none"
+        print(f"{' '.join(map(str, p.numbers)):<22}{f'{p.odd}/{p.even}':>10}{f'{p.low}/{p.high}':>10}{p.total:>6}  {runs}")
+    o = overlap(r, lines)
+    print()
+    print(f"{o.lines} lines use {o.distinct_numbers} different numbers; {o.duplicate_lines} duplicate line(s)")
+    if o.lines > 1:
+        print(f"Numbers shared by a pair of lines: {float(o.average_shared):.2f} on average, {o.max_shared} at most")
+    print(NOT_PREDICTIVE)
+
+
+def cmd_syndicate(args: argparse.Namespace) -> None:
+    r = load_game(args.game).rules_on(args.date)
+    shares: dict[str, int] = {}
+    for member in args.member:
+        name, _, share = member.partition(":")
+        name = name.strip()
+        if not name or name in shares:
+            raise ValueError(f"Members need different, non-empty names: {member!r}")
+        shares[name] = int(share or 1)
+    plan = plan_syndicate(r, _read_lines(args), shares)
+    prizes = split_amount(to_minor(args.prize), shares) if args.prize else None
+    print(f"{len(plan.lines)} lines, {r.currency} {plan.cost / 100:,.2f}"
+          f" ({plan.merged.removed} duplicate line(s) removed)")
+    print()
+    for m in plan.members:
+        won = f", receives {prizes[m.name] / 100:,.2f}" if prizes else ""
+        print(f"{m.name}: share {float(m.share):.1%}, pays {m.pays / 100:,.2f}{won}")
+        for line in m.lines:
+            print("    " + " ".join(f"{n:>2}" for n in line))
+    c = compare_with_solo(r, 1, len(plan.lines))
+    print()
+    print(f"For each line's worth of money: alone, jackpot {_one_in(c.solo_jackpot)} per round and you keep all of it;")
+    print(f"in this pool, {_one_in(c.pool_jackpot)} and you keep 1/{c.pool_lines}. "
+          f"The average loss is the same: {r.currency} {float(c.pool_expected_loss):.2f}.")
+    if not r.verified:
+        print(f"! Prices and prizes not yet verified against official sources: {r.source}")
+
+
+def cmd_simulate(args: argparse.Namespace) -> None:
+    r = load_game(args.game).rules_on(args.date)
+    s = simulate(r, _read_lines(args), args.entries, args.seed)
+    print(f"{s.entries:,} simulated entries of {s.lines} line(s), {s.rounds:,} rounds (seed {s.seed})")
+    print()
+    print(f"{'Winning lines':<22}{'Simulated':>12}{'Expected':>14}")
+    for t in s.tiers:
+        print(f"{t.name:<22}{t.wins:>12,}{t.expected_wins:>14,.1f}")
+    print()
+    print(f"{'Any line matches':<22}{'Simulated':>12}{'Exact':>14}{'Std errors':>12}")
+    for m in s.matches:
+        exact = f"{float(m.exact):.6%}" if m.exact is not None else "n/a"
+        z = f"{m.z_score:+.1f}" if m.z_score is not None else "n/a"
+        print(f"{str(m.match) + '+':<22}{m.observed:>12.6%}{exact:>14}{z:>12}")
+    print()
+    print(f"Cost per entry {r.currency} {s.cost_per_entry:,.2f}, average return {s.average_return:,.2f} (jackpot excluded)")
+    print(f"Lost money in {s.losing_share:.1%} of entries; won nothing in {s.no_prize_share:.1%}")
+    print("A simulation checks the maths; it does not predict draws. Rare big prizes make the average return noisy.")
+    if not r.verified:
+        print(f"! Prices and prizes not yet verified against official sources: {r.source}")
+
+
 def _print_loss(r, lines: int) -> None:
     loss = lines * expected_value(r).expected_loss
     print()
@@ -119,6 +203,13 @@ def _print_loss(r, lines: int) -> None:
     print("A wheel spreads your lines; it does not make any line more likely to win or improve the average return.")
     if not r.verified:
         print(f"! Prices and prizes not yet verified against official sources: {r.source}")
+
+
+def _add_line_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--line", action="append", help='One line, e.g. "3 7 12 18 23 29" (repeatable)')
+    p.add_argument("--file", help="Text file with one line per row")
+    p.add_argument("--game", default="uk-lotto", choices=available_games())
+    p.add_argument("--date", type=date.fromisoformat, default=None, help="Rules in force on this date")
 
 
 def _add_wheel_options(p: argparse.ArgumentParser) -> None:
@@ -148,6 +239,7 @@ def main(argv: list[str] | None = None) -> None:
     wheel = sub.add_parser("wheel", help="Build a wheel and check its guarantee")
     _add_wheel_options(wheel)
     wheel.add_argument("--method", choices=["greedy", "optimised", "full"], default="greedy")
+    wheel.add_argument("--save", help="Write the lines to a new file, for the commands below")
     wheel.set_defaults(func=cmd_wheel)
 
     bench = sub.add_parser("benchmark", help="Compare wheel strategies with random lines")
@@ -155,10 +247,26 @@ def main(argv: list[str] | None = None) -> None:
     bench.add_argument("--samples", type=int, default=20, help="Random line sets to average")
     bench.set_defaults(func=cmd_benchmark)
 
+    groups = sub.add_parser("groups", help="Describe lines: odd/even, low/high, runs, overlap")
+    _add_line_options(groups)
+    groups.set_defaults(func=cmd_groups)
+
+    syndicate = sub.add_parser("syndicate", help="Share lines, costs and prizes in a pool")
+    _add_line_options(syndicate)
+    syndicate.add_argument("--member", action="append", required=True, help="NAME or NAME:SHARES (repeatable)")
+    syndicate.add_argument("--prize", help="A prize to share out")
+    syndicate.set_defaults(func=cmd_syndicate)
+
+    sim = sub.add_parser("simulate", help="Play lines in simulated draws and compare with the exact odds")
+    _add_line_options(sim)
+    sim.add_argument("--entries", type=int, default=100_000)
+    sim.add_argument("--seed", type=int, default=0)
+    sim.set_defaults(func=cmd_simulate)
+
     args = parser.parse_args(argv)
     try:
         args.func(args)
-    except ValueError as e:
+    except (ValueError, OSError) as e:
         parser.error(str(e))
 
 
