@@ -59,7 +59,7 @@ class FrequencyReport:
     note: str = NOT_PREDICTIVE
 
 
-def _check_numbers(r: RuleVersion, numbers: Iterable[int]) -> Line:
+def check_numbers(r: RuleVersion, numbers: Iterable[int]) -> Line:
     given = list(numbers)
     result = tuple(sorted(set(given)))
     if not result or len(result) != len(given) or not all(1 <= n <= r.main.pool for n in result):
@@ -68,14 +68,14 @@ def _check_numbers(r: RuleVersion, numbers: Iterable[int]) -> Line:
 
 
 def check_line(r: RuleVersion, numbers: Iterable[int]) -> Line:
-    line = _check_numbers(r, numbers)
+    line = check_numbers(r, numbers)
     if len(line) != r.main.picks:
         raise ValueError(f"A line needs {r.main.picks} numbers: {list(line)}")
     return line
 
 
 def profile(r: RuleVersion, numbers: Iterable[int]) -> NumberProfile:
-    chosen = _check_numbers(r, numbers)
+    chosen = check_numbers(r, numbers)
     middle = r.main.pool // 2
     ranges = {}
     for start in range(1, r.main.pool + 1, 10):
@@ -133,7 +133,7 @@ def divide_numbers(r: RuleVersion, numbers: Iterable[int], groups: int, seed: in
     Without a seed, numbers are dealt out in order, which spreads low and high numbers
     evenly. With a seed, they are shuffled first.
     """
-    chosen = list(_check_numbers(r, numbers))
+    chosen = list(check_numbers(r, numbers))
     if not 1 <= groups <= len(chosen):
         raise ValueError(f"groups must be between 1 and {len(chosen)}")
     if seed is not None:
@@ -148,7 +148,7 @@ def frequency_report(r: RuleVersion, draws: Sequence[Iterable[int]]) -> Frequenc
     """
     checked = []
     for draw in draws:
-        numbers = _check_numbers(r, draw)
+        numbers = check_numbers(r, draw)
         if len(numbers) != r.main.drawn:
             raise ValueError(f"A draw needs {r.main.drawn} numbers: {list(numbers)}")
         checked.append(numbers)
