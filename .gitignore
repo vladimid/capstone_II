@@ -3,6 +3,14 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .idea/
+.git/
+knowledge/.index/
+src/lottery/__pycache__/
+src/lottery/games/__pycache__/
+
+G# Downloaded documents and the search index built from them
+knowledge/pdfs/
+knowledge/.index/
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
@@ -227,9 +235,3 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-.build/
-.git/
-.idea/
-knowledge/.index/
-src/lottery/__pycache__/
-src/lottery/games/__pycache__/

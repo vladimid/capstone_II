@@ -17,6 +17,10 @@ uv run lottery wheel 3 7 12 18 23 29 34 41 47 55 --budget 30 --save wheel.txt
 uv run lottery groups --file wheel.txt
 uv run lottery syndicate --file wheel.txt --member Ana:2 --member Ben --prize 1000
 uv run lottery simulate --file wheel.txt --entries 100000
+
+# Knowledge base: build once, and again after changing any document
+uv run lottery kb build
+uv run lottery kb search "What is a 3 if 6 guarantee?"
 ```
 
 ## Layout
@@ -33,6 +37,8 @@ uv run lottery simulate --file wheel.txt --entries 100000
 | `src/lottery/syndicate.py` | Shares lines, costs and prizes to the penny; compares with playing alone |
 | `src/lottery/simulate.py` | Random-draw simulation, compared with the exact odds |
 | `src/lottery/history.py` | Reads historical draws from a CSV file you supply |
+| `src/lottery/knowledge.py` | Knowledge base: indexing and cited search |
+| `knowledge/` | Documents, source list (`sources.toml`) and further reading (`external.toml`) |
 | `src/lottery/server.py` | MCP server: the engine's functions as tools for Claude |
 | `src/lottery/cli.py` | `lottery` command-line tool |
 | `tests/` | Pytest suite |
@@ -48,7 +54,7 @@ To add a game, add a TOML file under `src/lottery/games/`. Supported bonus types
 | 2 | Full and reduced wheel generator, exhaustive guarantee checker, benchmark | Done |
 | 3 | Number grouping, syndicate tools, Monte Carlo simulation | Done |
 | 4 | Lottery MCP server | Done |
-| 5 | RAG knowledge base with citations | |
+| 5 | RAG knowledge base with citations | Done |
 | 6 | Agent, guardrails, FastAPI, evaluations | |
 
 ## Wheel design notes
@@ -77,15 +83,32 @@ this under `mcpServers` in `claude_desktop_config.json`, then quit and reopen th
 - `get_historical_draws` needs `data/draws/uk_lotto.csv` with columns `DrawDate`,
   `Ball 1` to `Ball 6`, and optionally `Bonus Ball` and `Round` (1 or 2 since June 2026).
   Rows are checked against the rules of their date.
-- `search_external_sources` arrives with the knowledge base in iteration 5.
 - `mcp` is pinned below version 2, matching the course's `research` server.
+
+## Knowledge base
+
+- **Set up on a new machine:** download the two PDFs named in `knowledge/sources.toml` into
+  `knowledge/pdfs/`, then run `uv run lottery kb build`. Without them the build skips those
+  sources and says so. The first build downloads the embedding model (about 80 MB); after
+  that everything runs offline, with no API key.
+- **Not in git:** the PDFs (licences differ) and the index (`knowledge/.index/`).
+- **To add a document:** put the file in `knowledge/`, add it to `sources.toml`, rebuild.
+- **Theory and rules are separate collections.** Rules are filtered by effective date.
+- **Search** combines embeddings with keyword matching, at most two passages per source.
+- **A good match is not an answer.** Similarity cannot tell whether a passage answers the
+  question: "Explain Bayes theorem" scores higher than some questions that are covered.
+  Only clearly off-topic questions are flagged (`weak_match`). Iteration 6 should check that
+  answers are supported by the passages they cite.
+- **Gambling Commission pages** may not be copied without approval, so they are only linked.
+- `tokenizers` is pinned below version 1, which breaks ChromaDB 1.5.9.
 
 ## Open items
 
-- **UK Lotto prize amounts are unverified** (`verified = false` in `uk_lotto.toml`).
-  The two-round format (from 7 June 2026) lower-tier prizes come from one secondary
-  source. Check both versions against the National Lottery's official game procedures,
-  then set `verified = true` and update `source`.
+- **Current UK Lotto rules are verified** against the official Game Procedures, Edition 22.
+  Check for a newer edition from time to time. The 2015-2026 prize amounts are still unverified.
+- Average returns ignore Must Be Won draws (match 2 pays £5) and prize capping.
 - No historical draw data is included. Add a CSV file (see MCP server above); the operator's
   export for the two-round format has not been tested against the loader.
 - The simulation covers same-pool bonus games only, not EuroMillions-style games.
+- The retrieval questions were written by the author of the notes. Add real questions from
+  other people to `tests/retrieval_questions.toml`.

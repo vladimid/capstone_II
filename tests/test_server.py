@@ -9,6 +9,8 @@ import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
+from lottery.knowledge import DEFAULT_DIR
+
 TEN = [3, 7, 12, 18, 23, 29, 34, 41, 47, 55]
 CSV = """DrawDate,Ball 1,Ball 2,Ball 3,Ball 4,Ball 5,Ball 6,Bonus Ball,Round
 2026-07-01,1,2,3,4,5,6,7,1
@@ -21,6 +23,9 @@ def session_results(tmp_path_factory):
     """One server process for the whole module; returns {name: result} for the calls below."""
     data = tmp_path_factory.mktemp("data")
     (data / "draws").mkdir()
+    (data / "kb").mkdir()
+    for name in ("sources.toml", "external.toml"):  # lists only: the index is not built here
+        (data / "kb" / name).write_bytes((DEFAULT_DIR / name).read_bytes())
     (data / "draws" / "uk_lotto.csv").write_text(CSV)
     calls = {
         "rules_old": ("get_lottery_rules", {"on_date": "2025-01-01"}),
@@ -39,12 +44,15 @@ def session_results(tmp_path_factory):
         "simulate": ("simulate_lottery", {"lines": [TEN[:6]], "entries": 1000}),
         "syndicate": ("plan_syndicate", {"lines": [TEN[:6], TEN[4:], TEN[:6]], "shares": {"Ana": 2, "Ben": 1}, "prize": 100}),
         "history": ("get_historical_draws", {"limit": 1, "include_frequency": True}),
+        "links": ("search_external_sources", {"topic": "covering designs for wheels"}),
+        "kb_unbuilt": ("search_knowledge", {"question": "What is a wheel?"}),
         "bad_line": ("validate_wheel", {"lines": [[1, 2, 3]]}),
     }
 
     async def run():
         params = StdioServerParameters(command=sys.executable, args=["-m", "lottery.server"],
-                                       env={**os.environ, "LOTTERY_DATA_DIR": str(data)})
+                                       env={**os.environ, "LOTTERY_DATA_DIR": str(data),
+                                            "LOTTERY_KNOWLEDGE_DIR": str(data / "kb")})
         async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
             init = await session.initialize()
             tools = (await session.list_tools()).tools
@@ -77,7 +85,8 @@ def test_tools_and_instructions_are_published(session_results):
     assert "never work them out yourself" in init.instructions
     assert {t.name for t in tools} >= {
         "get_lottery_rules", "calculate_odds", "generate_combinations", "generate_full_wheel",
-        "generate_reduced_wheel", "validate_wheel", "analyse_number_groups", "simulate_lottery", "get_historical_draws"}
+        "generate_reduced_wheel", "validate_wheel", "analyse_number_groups", "simulate_lottery", "get_historical_draws",
+        "search_knowledge", "search_external_sources"}
     assert all(t.description for t in tools)
 
 
@@ -85,7 +94,8 @@ def test_rules_follow_the_date(reply):
     assert reply("rules_old")["rounds_per_line"] == 1
     new = reply("rules_new")
     assert new["rounds_per_line"] == 2 and new["effective_from"] == "2026-06-07"
-    assert any("not verified" in c for c in new["caveats"])
+    assert new["verified"] and not new["caveats"]
+    assert any("not verified" in c for c in reply("rules_old")["caveats"])
 
 
 def test_odds(reply):
@@ -134,3 +144,8 @@ def test_history(reply):
     assert h["draws_on_file"] == 2 and h["draws"][0]["round"] == 2
     assert h["frequency"]["count_by_number"]["1"] == 2
     assert h["frequency"]["chance_of_any_number_next_draw"]["probability"] == pytest.approx(6 / 59)
+
+
+def test_knowledge_tools(reply, error):
+    assert any("coveringrepository.com" in x["url"] for x in reply("links")["links"])
+    assert "lottery kb build" in error("kb_unbuilt")

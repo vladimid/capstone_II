@@ -1,0 +1,67 @@
+# Further reading, suggested by search_external_sources. Links checked on 2026-12-22.
+
+[[links]]
+title = "Covering Repository"
+url = "https://coveringrepository.com/"
+kind = "database"
+about = "Large collection of covering designs used in wheeling systems and lotto designs. Look up the best known number of lines for a reduced wheel."
+
+[[links]]
+title = "Covering design (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Covering_design"
+kind = "encyclopedia"
+about = "Short overview of covering designs, bounds and the link with lottery wheels."
+
+[[links]]
+title = "The covering number C(12, 6, 4) is 41"
+url = "https://arxiv.org/abs/2607.23766"
+kind = "paper"
+about = "Recent research proving an exact covering number: the smallest 4 if 4 wheel on 12 numbers with lines of 6."
+
+[[links]]
+title = "Google OR-Tools"
+url = "https://github.com/google/or-tools"
+kind = "software"
+about = "Open-source optimisation library with constraint programming (CP-SAT) and integer programming solvers, used here to optimise wheels."
+
+[[links]]
+title = "PyCSP3"
+url = "https://pycsp.org/"
+kind = "software"
+about = "Open-source Python library for modelling constraint satisfaction and combinatorics optimisation problems."
+
+[[links]]
+title = "Introductory Statistics 2e, section 4.5: Hypergeometric Distribution (OpenStax)"
+url = "https://openstax.org/books/introductory-statistics-2e/pages/4-5-hypergeometric-distribution"
+kind = "textbook"
+about = "Gentle introduction to the hypergeometric distribution, the probability formula behind matching lottery numbers."
+
+[[links]]
+title = "Gambler's fallacy (Wikipedia)"
+url = "https://en.wikipedia.org/wiki/Gambler%27s_fallacy"
+kind = "encyclopedia"
+about = "Why past draws do not make a number due, with examples and psychology research."
+
+[[links]]
+title = "Lotto Online Game Procedures (The National Lottery)"
+url = "https://www.national-lottery.co.uk/games/lotto/game-procedures"
+kind = "official"
+about = "Official current UK Lotto rules: prizes, odds, rollovers, Must Be Won draws and prize capping."
+
+[[links]]
+title = "New Lotto announcement (Allwyn)"
+url = "https://www.allwyn.co.uk/insights/double-your-luck-new-lotto-gives-players-two-chances-to-win-more-than-double-the-number-of-millionaires-expected-to-be-made"
+kind = "official"
+about = "The operator's announcement of the two-round UK Lotto format in June 2026. Promotional in tone."
+
+[[links]]
+title = "Gambling Commission: public and players"
+url = "https://www.gamblingcommission.gov.uk/public-and-players"
+kind = "official"
+about = "The UK regulator's information for players: rights, complaints and safer gambling."
+
+[[links]]
+title = "Help for problems with gambling (NHS)"
+url = "https://www.nhs.uk/live-well/addiction-support/gambling-addiction/"
+kind = "support"
+about = "Signs of problem gambling, treatment, support services and helpline numbers in the UK."

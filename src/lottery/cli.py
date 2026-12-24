@@ -8,6 +8,7 @@ from pathlib import Path
 
 from lottery.benchmark import run_benchmark
 from lottery.coverage import guarantee_table, probability_from_table
+from lottery import knowledge
 from lottery.groups import NOT_PREDICTIVE, overlap, profile
 from lottery.odds import at_least_one, compare_same_draw_vs_separate_draws, expected_value, odds_report
 from lottery.rules import available_games, load_game
@@ -196,6 +197,28 @@ def cmd_simulate(args: argparse.Namespace) -> None:
         print(f"! Prices and prizes not yet verified against official sources: {r.source}")
 
 
+def cmd_kb(args: argparse.Namespace) -> None:
+    if args.action == "build":
+        report = knowledge.build_index()
+        for source, count in report.chunks.items():
+            print(f"{source:<20}{count:>5} passages")
+        for s in report.missing:
+            print(f"! Skipped {s.id}: no file at {s.path}" + (f". Download it from {s.download}" if s.download else ""))
+        return
+    if not args.question:
+        raise ValueError('Give a question, e.g. lottery kb search "What is a 3 if 6 guarantee?"')
+    result = knowledge.search(" ".join(args.question), args.scope, on=args.date)
+    for i, p in enumerate(result.passages, 1):
+        print(f"[{i}] {p.citation} (similarity {p.similarity:.2f})")
+        if p.url:
+            print(f"    {p.url}")
+        print("    " + p.text.replace("\n", "\n    ") + "\n")
+    if result.weak_match:
+        print("! Weak match: the knowledge base probably does not cover this question.")
+    if result.stale:
+        print("! Documents changed since the index was built. Run: uv run lottery kb build")
+
+
 def _print_loss(r, lines: int) -> None:
     loss = lines * expected_value(r).expected_loss
     print()
@@ -262,6 +285,13 @@ def main(argv: list[str] | None = None) -> None:
     sim.add_argument("--entries", type=int, default=100_000)
     sim.add_argument("--seed", type=int, default=0)
     sim.set_defaults(func=cmd_simulate)
+
+    kb = sub.add_parser("kb", help="Build or search the knowledge base")
+    kb.add_argument("action", choices=["build", "search"])
+    kb.add_argument("question", nargs="*")
+    kb.add_argument("--scope", choices=knowledge.SCOPES, default="theory")
+    kb.add_argument("--date", type=date.fromisoformat, default=None, help="Rules in force on this date")
+    kb.set_defaults(func=cmd_kb)
 
     args = parser.parse_args(argv)
     try:
